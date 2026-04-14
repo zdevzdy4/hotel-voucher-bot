@@ -101,12 +101,18 @@ class BookingPDFGenerator:
         c.setFillColor(LIGHT_BG)
         c.rect(0, y - 42 * mm, w, 42 * mm, fill=1, stroke=0)
 
-        # Hotel name
+        # Hotel name — auto-shrink for long names
         y -= 10 * mm
-        c.setFont("Helvetica-Bold", 18)
         c.setFillColor(PRIMARY)
-        hotel_name = data.get("hotel_name", "Hotel")
-        c.drawString(m, y, hotel_name.upper())
+        hotel_name = data.get("hotel_name", "Hotel").upper()
+        max_width = w - 2 * m
+        font_size = 18
+        while font_size > 10:
+            c.setFont("Helvetica-Bold", font_size)
+            if c.stringWidth(hotel_name, "Helvetica-Bold", font_size) <= max_width:
+                break
+            font_size -= 0.5
+        c.drawString(m, y, hotel_name)
 
         # Hotel contact info
         y -= 6 * mm
@@ -154,10 +160,7 @@ class BookingPDFGenerator:
         c.setFillColor(SUCCESS_GREEN)
         c.drawString(m, y, f"● {status.upper()}")
 
-        # Date generated
-        c.setFont("Helvetica", 7.5)
-        c.setFillColor(LIGHT_TEXT)
-        c.drawRightString(w - m, y, f"Generated: {datetime.now().strftime('%d %B %Y')}")
+        # (Removed "Generated" date — not needed)
 
         # ── Separator ──
         y -= 6 * mm
@@ -166,25 +169,39 @@ class BookingPDFGenerator:
         c.line(m, y, w - m, y)
 
         # ── Stay Details Section ──
-        y -= 8 * mm
+        y -= 12 * mm
         y = self._draw_section_title(c, "STAY DETAILS", m, y)
-        y -= 8 * mm
+        y -= 10 * mm
 
-        # Check-in / Check-out / Nights in a row
+        # Check-in / Check-out / Nights — aligned in a clean row
         check_in = data.get("check_in", "N/A")
         check_out = data.get("check_out", "N/A")
         nights = data.get("nights", "")
         if not nights:
             nights = self._calc_nights(check_in, check_out)
 
-        col_x = [m, m + 60 * mm, m + 120 * mm]
+        content_width = w - 2 * m
+        col_width = content_width / 3
+        col_x = [m, m + col_width, m + 2 * col_width]
 
-        y = self._draw_info_pair(c, "Check-in", check_in, col_x[0], y)
-        self._draw_info_pair(c, "Check-out", check_out, col_x[1], y + 5 * mm + 4 * mm)
+        # Labels row
+        c.setFont("Helvetica", 8)
+        c.setFillColor(LIGHT_TEXT)
+        c.drawString(col_x[0], y, "Check-in")
+        c.drawString(col_x[1], y, "Check-out")
         if nights:
-            self._draw_info_pair(c, "Nights", str(nights), col_x[2], y + 5 * mm + 4 * mm)
+            c.drawString(col_x[2], y, "Nights")
 
-        y -= 4 * mm
+        # Values row
+        y -= 6 * mm
+        c.setFont("Helvetica-Bold", 11)
+        c.setFillColor(DARK_TEXT)
+        c.drawString(col_x[0], y, check_in)
+        c.drawString(col_x[1], y, check_out)
+        if nights:
+            c.drawString(col_x[2], y, str(nights))
+
+        y -= 6 * mm
 
         # ── Room Details Section ──
         rooms = data.get("rooms", [])
@@ -259,8 +276,10 @@ class BookingPDFGenerator:
                 y -= card_height + 3 * mm
 
         # ── Guest Information Section ──
+        # Only show if guests have passport/nationality/DOB details (avoid duplicating room guest list)
         guests = data.get("guests", [])
-        if guests:
+        guests_with_details = [g for g in guests if g.get("passport") or g.get("nationality") or g.get("date_of_birth")]
+        if guests_with_details:
             if y < 50 * mm:
                 c.showPage()
                 y = self.height - self.margin - 10 * mm
@@ -271,7 +290,7 @@ class BookingPDFGenerator:
             y = self._draw_section_title(c, "GUEST INFORMATION", m, y)
             y -= 8 * mm
 
-            for guest in guests:
+            for guest in guests_with_details:
                 if y < 30 * mm:
                     c.showPage()
                     y = self.height - self.margin - 10 * mm
@@ -377,9 +396,9 @@ class BookingPDFGenerator:
                 c.setFillColor(PRIMARY)
                 c.rect(0, self.height - 6 * mm, self.width, 6 * mm, fill=1, stroke=0)
 
-            y -= 2 * mm
+            y -= 4 * mm
             y = self._draw_section_title(c, "ADDITIONAL INFORMATION", m, y)
-            y -= 3 * mm
+            y -= 8 * mm
 
             for key, value in extra.items():
                 if y < 20 * mm:

@@ -1,4 +1,0 @@
-PDF Review 2:
-1. Stay Details section now looks good - spacing fixed
-2. ISSUE: "GUEST INFORMATION" title overlaps with "John Smith" - need more spacing after section title
-3. Everything else looks clean and professional

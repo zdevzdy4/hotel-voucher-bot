@@ -67,7 +67,8 @@ class BookingParser:
 
     def __init__(self, api_key: str = None):
         self.client = OpenAI(
-            api_key=api_key or os.environ.get("OPENAI_API_KEY")
+            api_key=api_key or os.environ.get("OPENAI_API_KEY"),
+            base_url="https://api.openai.com/v1"
         )
         self.model = "gpt-4.1-mini"
 

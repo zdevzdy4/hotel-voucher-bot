@@ -1,8 +1,0 @@
-PDF Design Review Notes:
-1. "STAY DETAILS" title overlaps with "Check-in" label - need more spacing
-2. Overall layout looks good - clean and professional
-3. Room cards look nice with light background
-4. Guest information section is clear
-5. Total amount box is prominent
-6. Notes section has nice yellow highlight
-7. Fix: Add more vertical space between section title "STAY DETAILS" and the Check-in label

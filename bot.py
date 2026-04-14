@@ -1,14 +1,13 @@
 """
 Hotel Booking Confirmation Telegram Bot
 Receives free-form text, extracts booking data via AI, generates a PDF confirmation.
+Simple polling mode — designed for deployment on Render/Railway/VPS.
 """
 
 import os
 import sys
 import logging
 import tempfile
-import asyncio
-import signal
 from datetime import datetime
 
 from telegram import Update, BotCommand
@@ -128,11 +127,10 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         hotel_short = booking_data.get("hotel_name", "hotel")[:20].replace(" ", "_")
         filename = f"Booking_{hotel_short}_{timestamp}.pdf"
-        
-        # Use temp directory for PDF generation
+
         tmp_dir = tempfile.mkdtemp()
         pdf_path = os.path.join(tmp_dir, filename)
-        
+
         generate_booking_pdf(booking_data, pdf_path)
         logger.info(f"PDF generated: {pdf_path}")
 
@@ -178,11 +176,14 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle errors in the bot."""
     logger.error(f"Exception while handling an update: {context.error}", exc_info=context.error)
-    
+
     if update and update.effective_message:
-        await update.effective_message.reply_text(
-            "❌ An error occurred. Please try again."
-        )
+        try:
+            await update.effective_message.reply_text(
+                "❌ An error occurred. Please try again."
+            )
+        except Exception:
+            pass
 
 
 # ── Main ───────────────────────────────────────────────────────
